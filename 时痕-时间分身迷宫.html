@@ -1,0 +1,3293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>时痕 · 时间分身迷宫</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-dark: #0f0f1a;
+            --bg-card: rgba(22, 33, 62, 0.95);
+            --accent: #4cc9f0;
+            --accent2: #7c5cff;
+            --accent3: #ff6b6b;
+            --gold: #ffd700;
+            --success: #2ed573;
+            --text: #e8e8e8;
+            --text-dim: #8a8a9a;
+            --border: rgba(76, 201, 240, 0.3);
+            --shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: var(--bg-dark);
+            font-family: 'SF Pro Display', -apple-system, 'Segoe UI', sans-serif;
+            padding: 8px;
+            overflow: hidden;
+        }
+        
+        #app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 440px;
+            height: 100vh;
+            justify-content: space-between;
+            padding: 10px 0;
+        }
+        
+        /* 头部 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, var(--bg-card), rgba(15, 15, 26, 0.95));
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+        }
+        
+        .logo-text {
+            color: var(--text);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        
+        .logo-text span {
+            color: var(--accent);
+            font-weight: 400;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: rgba(76, 201, 240, 0.1);
+            color: var(--accent);
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .action-btn:hover {
+            background: rgba(76, 201, 240, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(76, 201, 240, 0.3);
+        }
+        
+        .action-btn.active {
+            background: var(--accent);
+            color: var(--bg-dark);
+        }
+        
+        .action-btn .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            width: 18px;
+            height: 18px;
+            background: var(--accent3);
+            border-radius: 50%;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        /* 状态栏 */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--bg-card), rgba(15, 15, 26, 0.95));
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 10px 6px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.2s;
+        }
+        
+        .stat-card:hover {
+            background: rgba(76, 201, 240, 0.1);
+            border-color: var(--border);
+        }
+        
+        .stat-icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            color: var(--text-dim);
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .stat-value {
+            color: var(--accent);
+            font-size: 16px;
+            font-weight: 700;
+            display: block;
+            margin-top: 2px;
+        }
+        
+        /* 提示 */
+        .hint-bar {
+            width: 100%;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1), rgba(255, 215, 0, 0.05));
+            border-radius: 12px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            color: var(--gold);
+            font-size: 13px;
+            text-align: center;
+            line-height: 1.4;
+        }
+        
+        /* 画布容器 */
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #gameCanvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 16px;
+            box-shadow: 
+                0 10px 40px rgba(0,0,0,0.4),
+                0 0 0 1px var(--border),
+                inset 0 0 30px rgba(76, 201, 240, 0.05);
+            transition: all 0.3s;
+        }
+        
+        #gameCanvas:hover {
+            box-shadow: 
+                0 15px 50px rgba(0,0,0,0.5),
+                0 0 0 1px var(--accent),
+                inset 0 0 40px rgba(76, 201, 240, 0.1);
+        }
+        
+        /* 覆盖层 */
+        .overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+        }
+        
+        .win-overlay {
+            background: rgba(15, 15, 26, 0.9);
+        }
+        
+        .pause-overlay {
+            background: rgba(15, 15, 26, 0.95);
+        }
+        
+        .overlay-card {
+            text-align: center;
+            padding: 30px;
+            max-width: 300px;
+        }
+        
+        .overlay-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+        
+        .overlay-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        
+        .overlay-subtitle {
+            color: var(--text-dim);
+            font-size: 14px;
+            margin-bottom: 24px;
+            line-height: 1.5;
+        }
+        
+        .overlay-btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border: none;
+            color: white;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        
+        .overlay-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(76, 201, 240, 0.4);
+        }
+        
+        .pause-btn {
+            display: block;
+            width: 200px;
+            margin: 10px auto;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid;
+            transition: all 0.2s;
+            background: rgba(255,255,255,0.05);
+        }
+        
+        .pause-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        /* 时间线 */
+        .timeline-container {
+            width: 100%;
+            padding: 12px 16px;
+            background: linear-gradient(135deg, var(--bg-card), rgba(15, 15, 26, 0.95));
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+        
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .timeline-title {
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .timeline-time {
+            color: var(--text);
+            font-size: 13px;
+            font-weight: 600;
+        }
+        
+        .timeline-bar {
+            position: relative;
+            height: 36px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .timeline-bar:hover {
+            border-color: var(--accent);
+        }
+        
+        .timeline-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            background: linear-gradient(90deg, 
+                rgba(76, 201, 240, 0.2), 
+                rgba(124, 92, 255, 0.3));
+            width: 0%;
+            transition: width 0.1s;
+        }
+        
+        .timeline-cursor {
+            position: absolute;
+            top: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--text);
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+            transition: left 0.1s;
+        }
+        
+        .timeline-markers {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--accent2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            top: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 5;
+            box-shadow: 0 2px 8px rgba(124, 92, 255, 0.5);
+        }
+        
+        .timeline-marker:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            background: #9d7cff;
+        }
+        
+        .timeline-marker.active {
+            background: var(--accent);
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.6);
+        }
+        
+        .timeline-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+        }
+        
+        .timeline-label {
+            color: var(--text-dim);
+            font-size: 11px;
+        }
+        
+        /* 操作栏 */
+        .controls-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .ctrl-btn {
+            padding: 14px 12px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: all 0.2s;
+            background: rgba(0,0,0,0.2);
+        }
+        
+        .ctrl-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow);
+        }
+        
+        .ctrl-btn.move {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.1), rgba(76, 201, 240, 0.05));
+            border-color: rgba(76, 201, 240, 0.4);
+        }
+        
+        .ctrl-btn.ghost {
+            background: linear-gradient(135deg, rgba(124, 92, 255, 0.15), rgba(124, 92, 255, 0.05));
+            border-color: rgba(124, 92, 255, 0.4);
+        }
+        
+        .ctrl-key {
+            display: inline-block;
+            background: rgba(255,255,255,0.1);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 6px;
+        }
+        
+        .ctrl-desc {
+            color: var(--text-dim);
+            font-size: 12px;
+        }
+        
+        /* 关卡选择 */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+        }
+        
+        .level-btn {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.1), rgba(76, 201, 240, 0.05));
+            border: 1px solid rgba(76, 201, 240, 0.3);
+            color: var(--accent);
+            padding: 10px 6px;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .level-btn:hover {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.2), rgba(76, 201, 240, 0.1));
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(76, 201, 240, 0.2);
+        }
+        
+        .level-btn.active {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 5px 20px rgba(76, 201, 240, 0.4);
+        }
+        
+        .level-num {
+            font-size: 18px;
+            font-weight: 800;
+            display: block;
+        }
+        
+        .level-name {
+            font-size: 10px;
+            display: block;
+            margin-top: 2px;
+            opacity: 0.8;
+        }
+        
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 24px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 420px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .modal-title {
+            color: var(--accent);
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .close-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,107,107,0.3);
+            background: rgba(255,107,107,0.1);
+            color: var(--accent3);
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        
+        .close-btn:hover {
+            background: rgba(255,107,107,0.2);
+            transform: rotate(90deg);
+        }
+        
+        /* 选择器 */
+        .selector-group {
+            margin-bottom: 20px;
+        }
+        
+        .selector-label {
+            color: var(--gold);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .selector-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        
+        .selector-item {
+            background: rgba(0,0,0,0.3);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 12px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .selector-item:hover {
+            border-color: var(--accent);
+            background: rgba(76, 201, 240, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .selector-item.active {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.2), rgba(124, 92, 255, 0.1));
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.3);
+        }
+        
+        .selector-icon {
+            font-size: 28px;
+            display: block;
+            margin-bottom: 6px;
+        }
+        
+        .selector-name {
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        /* 表单 */
+        .form-group {
+            margin-bottom: 18px;
+        }
+        
+        .form-label {
+            color: var(--gold);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: block;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .form-text {
+            color: var(--text);
+            font-size: 13px;
+            width: 60px;
+        }
+        
+        .form-input {
+            flex: 1;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 15px rgba(76, 201, 240, 0.2);
+        }
+        
+        .form-select {
+            width: 100%;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        .form-btns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        
+        .form-btn {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.15), rgba(124, 92, 255, 0.1));
+            border: 1px solid var(--border);
+            color: var(--accent);
+            padding: 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .form-btn:hover {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.25), rgba(124, 92, 255, 0.2));
+            transform: translateY(-2px);
+        }
+        
+        /* 列表项 */
+        .list-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, rgba(0,0,0,0.3), rgba(0,0,0,0.2));
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.05);
+            transition: all 0.2s;
+        }
+        
+        .list-item:hover {
+            background: linear-gradient(135deg, rgba(76, 201, 240, 0.1), rgba(124, 92, 255, 0.05));
+            border-color: var(--border);
+        }
+        
+        .list-icon {
+            font-size: 28px;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.4);
+            border-radius: 10px;
+        }
+        
+        .list-info { flex: 1; }
+        
+        .list-title {
+            color: var(--gold);
+            font-weight: 700;
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+        
+        .list-desc {
+            color: var(--text-dim);
+            font-size: 12px;
+        }
+        
+        .list-prog {
+            color: var(--accent);
+            font-size: 11px;
+            margin-top: 4px;
+        }
+        
+        .list-btns {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .list-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        .list-btn.primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: white;
+            border: none;
+        }
+        
+        .list-btn.secondary {
+            background: rgba(165,94,234,0.2);
+            border: 1px solid rgba(165,94,234,0.4);
+            color: #a55eea;
+        }
+        
+        .list-btn.danger {
+            background: rgba(255,107,107,0.15);
+            border: 1px solid rgba(255,107,107,0.3);
+            color: var(--accent3);
+        }
+        
+        /* 通知 */
+        .toast {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--bg-card), rgba(15, 15, 26, 0.95));
+            color: var(--text);
+            padding: 14px 28px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            font-weight: 600;
+            z-index: 200;
+            font-size: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+        
+        /* 响应式 */
+        @media (max-width: 400px) {
+            .header {
+                padding: 10px 12px;
+            }
+            
+            .stats-bar {
+                gap: 6px;
+                padding: 8px;
+            }
+            
+            .stat-card {
+                padding: 8px 4px;
+            }
+            
+            .stat-value {
+                font-size: 14px;
+            }
+            
+            .levels-grid {
+                gap: 6px;
+            }
+            
+            .level-btn {
+                padding: 8px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">⏳</div>
+                <div class="logo-text">时痕 · <span>分身迷宫</span></div>
+            </div>
+            <div class="header-actions">
+                <button class="action-btn" id="pause-btn" title="暂停">⏸️</button>
+                <button class="action-btn" id="sound-btn" title="音效">🔊</button>
+                <button class="action-btn" id="theme-btn" title="主题">🎨</button>
+                <button class="action-btn" id="edit-btn" title="编辑器">✏️</button>
+                <button class="action-btn" id="ach-btn" title="成就">
+                    🏆
+                    <span class="badge" id="ach-badge">0</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 状态栏 -->
+        <div class="stats-bar">
+            <div class="stat-card">
+                <span class="stat-icon">🎯</span>
+                <span class="stat-label">关卡</span>
+                <span class="stat-value" id="stat-level">1</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">🔑</span>
+                <span class="stat-label">钥匙</span>
+                <span class="stat-value" id="stat-keys">0/1</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">👻</span>
+                <span class="stat-label">分身</span>
+                <span class="stat-value" id="stat-ghosts">0/3</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">⏱️</span>
+                <span class="stat-label">时间</span>
+                <span class="stat-value" id="stat-time">0.0</span>
+            </div>
+        </div>
+        
+        <!-- 提示 -->
+        <div class="hint-bar" id="hint-bar">
+            💡 先走到开关A，按空格创建分身，然后走到开关B！分身会帮你踩住开关。
+        </div>
+        
+        <!-- 画布容器 -->
+        <div class="canvas-container">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            
+            <!-- 通关覆盖 -->
+            <div class="overlay win-overlay" id="win-screen">
+                <div class="overlay-card">
+                    <div class="overlay-icon">🎉</div>
+                    <div class="overlay-title">通关成功！</div>
+                    <div class="overlay-subtitle" id="win-info"></div>
+                    <button class="overlay-btn" id="next-btn">下一关 →</button>
+                </div>
+            </div>
+            
+            <!-- 暂停覆盖 -->
+            <div class="overlay pause-overlay" id="pause-screen">
+                <div class="overlay-card">
+                    <div class="overlay-icon">⏸️</div>
+                    <div class="overlay-title">游戏暂停</div>
+                    <button class="pause-btn" id="pause-resume" style="color: var(--accent); border-color: var(--accent);">▶️ 继续游戏</button>
+                    <button class="pause-btn" id="pause-restart" style="color: var(--gold); border-color: var(--gold);">🔄 重新开始</button>
+                    <button class="pause-btn" id="pause-customize" style="color: var(--accent2); border-color: var(--accent2);">🎨 自定义外观</button>
+                    <button class="pause-btn" id="pause-quit" style="color: var(--accent3); border-color: var(--accent3);">🏠 返回主菜单</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 时间线 -->
+        <div class="timeline-container">
+            <div class="timeline-header">
+                <div class="timeline-title">⏳ 时间线</div>
+                <div class="timeline-time" id="timeline-time">0.0s / 30.0s</div>
+            </div>
+            <div class="timeline-bar" id="timeline-bar">
+                <div class="timeline-progress" id="timeline-progress"></div>
+                <div class="timeline-cursor" id="timeline-cursor"></div>
+                <div class="timeline-markers" id="timeline-markers"></div>
+            </div>
+            <div class="timeline-labels">
+                <span class="timeline-label">0s</span>
+                <span class="timeline-label">10s</span>
+                <span class="timeline-label">20s</span>
+                <span class="timeline-label">30s</span>
+            </div>
+        </div>
+        
+        <!-- 操作栏 -->
+        <div class="controls-bar">
+            <div class="ctrl-btn move">
+                <div class="ctrl-key">点击 / WASD</div>
+                <div class="ctrl-desc">移动角色</div>
+            </div>
+            <button class="ctrl-btn ghost" id="ghost-btn">
+                <div class="ctrl-key">空格键</div>
+                <div class="ctrl-desc">创建分身</div>
+            </button>
+        </div>
+        
+        <!-- 关卡选择 -->
+        <div class="levels-grid" id="levels-grid"></div>
+    </div>
+    
+    <!-- 主题选择弹窗 -->
+    <div class="modal" id="theme-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🎨 选择主题</div>
+                <button class="close-btn" onclick="hideModal('theme-modal')">✕</button>
+            </div>
+            
+            <div class="selector-group">
+                <div class="selector-label">游戏主题</div>
+                <div class="selector-grid" id="theme-selector">
+                    <div class="selector-item active" data-theme="neon">
+                        <span class="selector-icon">🌌</span>
+                        <span class="selector-name">霓虹</span>
+                    </div>
+                    <div class="selector-item" data-theme="pixel">
+                        <span class="selector-icon">👾</span>
+                        <span class="selector-name">像素</span>
+                    </div>
+                    <div class="selector-item" data-theme="candy">
+                        <span class="selector-icon">🍬</span>
+                        <span class="selector-name">糖果</span>
+                    </div>
+                    <div class="selector-item" data-theme="cyber">
+                        <span class="selector-icon">🤖</span>
+                        <span class="selector-name">赛博</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="selector-group">
+                <div class="selector-label">玩家角色</div>
+                <div class="selector-grid" id="player-selector">
+                    <div class="selector-item active" data-player="default">
+                        <span class="selector-icon">😊</span>
+                        <span class="selector-name">默认</span>
+                    </div>
+                    <div class="selector-item" data-player="cat">
+                        <span class="selector-icon">🐱</span>
+                        <span class="selector-name">猫咪</span>
+                    </div>
+                    <div class="selector-item" data-player="fox">
+                        <span class="selector-icon">🦊</span>
+                        <span class="selector-name">狐狸</span>
+                    </div>
+                    <div class="selector-item" data-player="robot">
+                        <span class="selector-icon">🤖</span>
+                        <span class="selector-name">机器人</span>
+                    </div>
+                    <div class="selector-item" data-player="star">
+                        <span class="selector-icon">⭐</span>
+                        <span class="selector-name">星星</span>
+                    </div>
+                    <div class="selector-item" data-player="heart">
+                        <span class="selector-icon">❤️</span>
+                        <span class="selector-name">爱心</span>
+                    </div>
+                    <div class="selector-item" data-player="diamond">
+                        <span class="selector-icon">💎</span>
+                        <span class="selector-name">钻石</span>
+                    </div>
+                    <div class="selector-item" data-player="crown">
+                        <span class="selector-icon">👑</span>
+                        <span class="selector-name">皇冠</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="selector-group">
+                <div class="selector-label">分身外观</div>
+                <div class="selector-grid" id="ghost-selector">
+                    <div class="selector-item active" data-ghost="ghost">
+                        <span class="selector-icon">👻</span>
+                        <span class="selector-name">幽灵</span>
+                    </div>
+                    <div class="selector-item" data-ghost="shadow">
+                        <span class="selector-icon">👤</span>
+                        <span class="selector-name">影子</span>
+                    </div>
+                    <div class="selector-item" data-ghost="echo">
+                        <span class="selector-icon">🔮</span>
+                        <span class="selector-name">回声</span>
+                    </div>
+                    <div class="selector-item" data-ghost="clone">
+                        <span class="selector-icon">👯</span>
+                        <span class="selector-name">克隆</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="selector-group">
+                <div class="selector-label">钥匙样式</div>
+                <div class="selector-grid" id="key-selector">
+                    <div class="selector-item active" data-key="classic">
+                        <span class="selector-icon">🔑</span>
+                        <span class="selector-name">经典</span>
+                    </div>
+                    <div class="selector-item" data-key="gem">
+                        <span class="selector-icon">💎</span>
+                        <span class="selector-name">宝石</span>
+                    </div>
+                    <div class="selector-item" data-key="star">
+                        <span class="selector-icon">⭐</span>
+                        <span class="selector-name">星星</span>
+                    </div>
+                    <div class="selector-item" data-key="coin">
+                        <span class="selector-icon">🪙</span>
+                        <span class="selector-name">金币</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="selector-group">
+                <div class="selector-label">出口样式</div>
+                <div class="selector-grid" id="door-selector">
+                    <div class="selector-item active" data-door="portal">
+                        <span class="selector-icon">🌀</span>
+                        <span class="selector-name">传送门</span>
+                    </div>
+                    <div class="selector-item" data-door="gate">
+                        <span class="selector-icon">🚪</span>
+                        <span class="selector-name">大门</span>
+                    </div>
+                    <div class="selector-item" data-door="beam">
+                        <span class="selector-icon">✨</span>
+                        <span class="selector-name">光束</span>
+                    </div>
+                    <div class="selector-item" data-door="vortex">
+                        <span class="selector-icon">🌪️</span>
+                        <span class="selector-name">漩涡</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-btns">
+                <button class="form-btn" onclick="applyTheme()">✅ 应用主题</button>
+                <button class="form-btn" onclick="hideModal('theme-modal')">❌ 取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑器弹窗 -->
+    <div class="modal" id="edit-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">✏️ 关卡编辑器</div>
+                <button class="close-btn" onclick="hideModal('edit-modal')">✕</button>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-label">基础设置</div>
+                <div class="form-row">
+                    <span class="form-text">宽度</span>
+                    <input type="number" class="form-input" id="edit-width" min="5" max="10" value="7">
+                </div>
+                <div class="form-row">
+                    <span class="form-text">高度</span>
+                    <input type="number" class="form-input" id="edit-height" min="5" max="10" value="7">
+                </div>
+                <div class="form-row">
+                    <span class="form-text">钥匙</span>
+                    <input type="number" class="form-input" id="edit-keys" min="1" max="5" value="2">
+                </div>
+                <div class="form-row">
+                    <span class="form-text">分身</span>
+                    <input type="number" class="form-input" id="edit-ghosts" min="1" max="5" value="3">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-label">谜题类型</div>
+                <select class="form-select" id="edit-type">
+                    <option value="dual">双开关门（基础）</option>
+                    <option value="triple">三开关门（进阶）</option>
+                    <option value="platform">移动平台（挑战）</option>
+                    <option value="time">时间锁（限时）</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <div class="form-label">关卡名称</div>
+                <input type="text" class="form-input" id="edit-name" placeholder="输入关卡名称">
+            </div>
+            
+            <div class="form-btns">
+                <button class="form-btn" onclick="generateLevel()">🎲 随机生成</button>
+                <button class="form-btn" onclick="saveCustomLevel()">💾 保存</button>
+                <button class="form-btn" onclick="testLevel()">🎮 测试</button>
+                <button class="form-btn" onclick="showCustomLevels()">📂 我的关卡</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 成就弹窗 -->
+    <div class="modal" id="ach-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">🏆 成就系统</div>
+                <button class="close-btn" onclick="hideModal('ach-modal')">✕</button>
+            </div>
+            <div id="ach-list"></div>
+        </div>
+    </div>
+    
+    <!-- 自定义关卡弹窗 -->
+    <div class="modal" id="custom-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📂 我的关卡</div>
+                <button class="close-btn" onclick="hideModal('custom-modal')">✕</button>
+            </div>
+            <div id="custom-list"></div>
+            <div class="form-btns" style="margin-top: 20px;">
+                <button class="form-btn" onclick="importLevels()">📥 导入</button>
+                <button class="form-btn" onclick="exportLevels()">📤 导出</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 通知 -->
+    <div class="toast" id="toast"></div>
+    
+    <script>
+        // ============================================
+        // 游戏配置
+        // ============================================
+        const CONFIG = {
+            WIDTH: 400,
+            HEIGHT: 400,
+            CELL_SIZE: 48,
+            PLAYER_SIZE: 28,
+            GHOST_SIZE: 26,
+            TIMELINE_DURATION: 30,
+            MAX_GHOSTS: 3,
+            COLORS: {
+                neon: {
+                    background: '#0a0a1a',
+                    wall: '#2a2a4a',
+                    player: '#4cc9f0',
+                    ghost: '#7c5cff',
+                    key: '#ffd700',
+                    doorClosed: '#ff4757',
+                    doorOpen: '#2ed573',
+                    switchOff: '#ff6348',
+                    switchOn: '#7bed9f',
+                    switchPermanent: '#00d2d3',
+                    platform: '#a55eea'
+                },
+                pixel: {
+                    background: '#1a1c2c',
+                    wall: '#5d275d',
+                    player: '#b13e53',
+                    ghost: '#38b764',
+                    key: '#f7d51b',
+                    doorClosed: '#ef7d57',
+                    doorOpen: '#38b764',
+                    switchOff: '#ef7d57',
+                    switchOn: '#38b764',
+                    switchPermanent: '#41a6f6',
+                    platform: '#73eff7'
+                },
+                candy: {
+                    background: '#2b0f3a',
+                    wall: '#ab1f65',
+                    player: '#ff48c4',
+                    ghost: '#2bd1fc',
+                    key: '#f7e733',
+                    doorClosed: '#ff3860',
+                    doorOpen: '#23d160',
+                    switchOff: '#ff3860',
+                    switchOn: '#23d160',
+                    switchPermanent: '#209cee',
+                    platform: '#ffdd57'
+                },
+                cyber: {
+                    background: '#0d0221',
+                    wall: '#0f084b',
+                    player: '#26ffdf',
+                    ghost: '#bc13fe',
+                    key: '#ffe61b',
+                    doorClosed: '#ff2281',
+                    doorOpen: '#26ffdf',
+                    switchOff: '#ff2281',
+                    switchOn: '#26ffdf',
+                    switchPermanent: '#00fff9',
+                    platform: '#bc13fe'
+                }
+            }
+        };
+        
+        // ============================================
+        // 关卡配置
+        // ============================================
+        const LEVELS = [
+            { r:6, c:6, k:1, g:3, type:'dual', name:'教学', hint:'💡 先走到开关A，按空格创建分身，然后走到开关B！' },
+            { r:7, c:7, k:2, g:3, type:'dual', name:'简单', hint:'💡 收集钥匙后，用分身协作开门' },
+            { r:7, c:7, k:2, g:3, type:'dual', name:'中等', hint:'💡 合理规划分身位置' },
+            { r:8, c:8, k:3, g:3, type:'dual', name:'困难', hint:'💡 更多钥匙和开关' },
+            { r:7, c:7, k:2, g:3, type:'platform', name:'平台', hint:'💡 平台会移动！把分身放在平台上踩开关' },
+            { r:7, c:7, k:2, g:3, type:'time', name:'时间', hint:'💡 门会在20秒后关闭，要快！' },
+            { r:8, c:8, k:3, g:4, type:'platform', name:'综合', hint:'💡 移动平台+时间压力，终极挑战！' }
+        ];
+        
+        // ============================================
+        // 成就配置
+        // ============================================
+        const ACHIEVEMENTS = [
+            { id: 'first_win', name: '初次通关', desc: '完成第一个关卡', icon: '🎉', check: s => s.wins >= 1, progress: s => `${s.wins}/1` },
+            { id: 'ghost_master', name: '分身大师', desc: '创建10个分身', icon: '👻', check: s => s.ghosts >= 10, progress: s => `${s.ghosts}/10` },
+            { id: 'key_hunter', name: '钥匙猎人', desc: '收集20把钥匙', icon: '🔑', check: s => s.keys >= 20, progress: s => `${s.keys}/20` },
+            { id: 'speed_run', name: '速通达人', desc: '20秒内通关', icon: '⚡', check: s => s.bestTime > 0 && s.bestTime <= 20, progress: s => s.bestTime ? `${s.bestTime}秒` : '-' },
+            { id: 'perfect', name: '完美通关', desc: '只用1个分身通关', icon: '✨', check: s => s.perfect >= 1, progress: s => `${s.perfect}/1` },
+            { id: 'platform_master', name: '平台大师', desc: '完成平台关卡', icon: '🎪', check: s => s.platforms >= 1, progress: s => `${s.platforms}/1` },
+            { id: 'creator', name: '创造者', desc: '创建自定义关卡', icon: '✏️', check: s => s.created >= 1, progress: s => `${s.created}/1` },
+            { id: 'all_clear', name: '全通关', desc: '完成所有关卡', icon: '🏆', check: s => s.wins >= 7, progress: s => `${Math.min(s.wins, 7)}/7` }
+        ];
+        
+        // ============================================
+        // 游戏状态
+        // ============================================
+        let game = {
+            canvas: null,
+            ctx: null,
+            running: false,
+            paused: false,
+            
+            currentLevel: 1,
+            isCustom: false,
+            customId: null,
+            
+            maze: null,
+            rows: 0,
+            cols: 0,
+            offsetX: 0,
+            offsetY: 0,
+            
+            player: { gridX: 0, gridY: 0, x: 0, y: 0, targetX: 0, targetY: 0, progress: 1 },
+            
+            door: null,
+            switches: [],
+            keys: [],
+            keysCollected: 0,
+            totalKeys: 0,
+            
+            platforms: [],
+            timeLock: null,
+            
+            ghosts: [],
+            maxGhosts: CONFIG.MAX_GHOSTS,
+            ghostMarkers: [],
+            
+            gameStartTime: 0,
+            gameTime: 0,
+            levelComplete: false,
+            ghostsUsed: 0,
+            
+            // 外观设置
+            currentTheme: 'neon',
+            playerModel: 'default',
+            ghostModel: 'ghost',
+            keyStyle: 'classic',
+            doorStyle: 'portal',
+            
+            soundEnabled: true,
+            lastTime: 0,
+            
+            stats: { wins: 0, keys: 0, ghosts: 0, bestTime: 0, perfect: 0, platforms: 0, created: 0 },
+            achievements: [],
+            customLevels: []
+        };
+        
+        // ============================================
+        // 初始化
+        // ============================================
+        function init() {
+            game.canvas = document.getElementById('gameCanvas');
+            game.ctx = game.canvas.getContext('2d');
+            game.canvas.width = CONFIG.WIDTH;
+            game.canvas.height = CONFIG.HEIGHT;
+            
+            loadGameData();
+            setupUI();
+            loadLevel(1);
+            
+            game.running = true;
+            game.lastTime = Date.now();
+            requestAnimationFrame(gameLoop);
+            
+            console.log('🎮 时痕 - 分身迷宫 v4.0');
+        }
+        
+        // ============================================
+        // 数据管理
+        // ============================================
+        function loadGameData() {
+            try {
+                const s = localStorage.getItem('tlm_stats');
+                if (s) game.stats = JSON.parse(s);
+                
+                const a = localStorage.getItem('tlm_achievements');
+                if (a) game.achievements = JSON.parse(a);
+                
+                const c = localStorage.getItem('tlm_custom');
+                if (c) game.customLevels = JSON.parse(c);
+                
+                const t = localStorage.getItem('tlm_theme');
+                if (t) {
+                    const theme = JSON.parse(t);
+                    game.currentTheme = theme.currentTheme || 'neon';
+                    game.playerModel = theme.playerModel || 'default';
+                    game.ghostModel = theme.ghostModel || 'ghost';
+                    game.keyStyle = theme.keyStyle || 'classic';
+                    game.doorStyle = theme.doorStyle || 'portal';
+                }
+            } catch (e) {
+                console.log('Load error:', e);
+            }
+        }
+        
+        function saveGameData() {
+            try {
+                localStorage.setItem('tlm_stats', JSON.stringify(game.stats));
+                localStorage.setItem('tlm_achievements', JSON.stringify(game.achievements));
+                localStorage.setItem('tlm_custom', JSON.stringify(game.customLevels));
+                localStorage.setItem('tlm_theme', JSON.stringify({
+                    currentTheme: game.currentTheme,
+                    playerModel: game.playerModel,
+                    ghostModel: game.ghostModel,
+                    keyStyle: game.keyStyle,
+                    doorStyle: game.doorStyle
+                }));
+            } catch (e) {
+                console.log('Save error:', e);
+            }
+        }
+        
+        // ============================================
+        // UI设置
+        // ============================================
+        function setupUI() {
+            // 头部按钮
+            document.getElementById('pause-btn').onclick = togglePause;
+            document.getElementById('sound-btn').onclick = toggleSound;
+            document.getElementById('theme-btn').onclick = () => showModal('theme-modal');
+            document.getElementById('edit-btn').onclick = () => showModal('edit-modal');
+            document.getElementById('ach-btn').onclick = () => {
+                renderAchievements();
+                showModal('ach-modal');
+            };
+            
+            // 暂停菜单按钮
+            document.getElementById('pause-resume').onclick = togglePause;
+            document.getElementById('pause-restart').onclick = restartLevel;
+            document.getElementById('pause-customize').onclick = () => {
+                hideModal('pause-screen');
+                showModal('theme-modal');
+            };
+            document.getElementById('pause-quit').onclick = goToMenu;
+            
+            // 通关按钮
+            document.getElementById('next-btn').onclick = nextLevel;
+            
+            // 分身按钮
+            document.getElementById('ghost-btn').onclick = createGhost;
+            
+            // 时间线点击
+            document.getElementById('timeline-bar').onclick = handleTimelineClick;
+            
+            // 画布事件
+            game.canvas.onclick = handleCanvasClick;
+            game.canvas.ontouchstart = handleCanvasTouch;
+            document.onkeydown = handleKeyDown;
+            
+            // 主题选择器
+            setupSelectors();
+            
+            // 生成关卡按钮
+            generateLevelButtons();
+            
+            // 更新成就徽章
+            updateAchievementBadge();
+        }
+        
+        function setupSelectors() {
+            // 主题选择
+            document.querySelectorAll('#theme-selector .selector-item').forEach(item => {
+                item.onclick = () => {
+                    document.querySelectorAll('#theme-selector .selector-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    game.currentTheme = item.dataset.theme;
+                };
+            });
+            
+            // 玩家模型选择
+            document.querySelectorAll('#player-selector .selector-item').forEach(item => {
+                item.onclick = () => {
+                    document.querySelectorAll('#player-selector .selector-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    game.playerModel = item.dataset.player;
+                };
+            });
+            
+            // 分身模型选择
+            document.querySelectorAll('#ghost-selector .selector-item').forEach(item => {
+                item.onclick = () => {
+                    document.querySelectorAll('#ghost-selector .selector-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    game.ghostModel = item.dataset.ghost;
+                };
+            });
+            
+            // 钥匙样式选择
+            document.querySelectorAll('#key-selector .selector-item').forEach(item => {
+                item.onclick = () => {
+                    document.querySelectorAll('#key-selector .selector-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    game.keyStyle = item.dataset.key;
+                };
+            });
+            
+            // 出口样式选择
+            document.querySelectorAll('#door-selector .selector-item').forEach(item => {
+                item.onclick = () => {
+                    document.querySelectorAll('#door-selector .selector-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    game.doorStyle = item.dataset.door;
+                };
+            });
+        }
+        
+        function generateLevelButtons() {
+            const container = document.getElementById('levels-grid');
+            let html = '';
+            
+            LEVELS.forEach((level, index) => {
+                html += `
+                    <button class="level-btn ${index === 0 ? 'active' : ''}" data-level="${index + 1}">
+                        <span class="level-num">${index + 1}</span>
+                        <span class="level-name">${level.name}</span>
+                    </button>
+                `;
+            });
+            
+            html += `
+                <button class="level-btn" data-level="custom">
+                    <span class="level-num">✏️</span>
+                    <span class="level-name">自定义</span>
+                </button>
+            `;
+            
+            container.innerHTML = html;
+            
+            container.querySelectorAll('.level-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                    const level = e.currentTarget.dataset.level;
+                    
+                    container.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                    e.currentTarget.classList.add('active');
+                    
+                    if (level === 'custom') {
+                        renderCustomLevels();
+                        showModal('custom-modal');
+                    } else {
+                        game.isCustom = false;
+                        game.customId = null;
+                        loadLevel(parseInt(level));
+                    }
+                };
+            });
+        }
+        
+        // ============================================
+        // 关卡加载
+        // ============================================
+        function loadLevel(levelNum, customConfig = null) {
+            let config;
+            
+            if (customConfig) {
+                config = customConfig;
+                game.isCustom = true;
+            } else if (game.isCustom && game.customId) {
+                config = game.customLevels.find(l => l.id === game.customId);
+                if (!config) {
+                    showToast('找不到关卡');
+                    return;
+                }
+            } else {
+                const index = Math.min(levelNum - 1, LEVELS.length - 1);
+                config = LEVELS[index];
+                game.isCustom = false;
+            }
+            
+            // 更新游戏状态
+            game.currentLevel = levelNum;
+            game.rows = config.r;
+            game.cols = config.c;
+            game.totalKeys = config.k || 2;
+            game.maxGhosts = config.g || CONFIG.MAX_GHOSTS;
+            game.keysCollected = 0;
+            game.levelComplete = false;
+            game.gameStartTime = Date.now();
+            game.gameTime = 0;
+            game.ghostsUsed = 0;
+            game.ghosts = [];
+            game.ghostMarkers = [];
+            game.platforms = [];
+            game.timeLock = null;
+            game.paused = false;
+            
+            // 计算偏移量
+            game.offsetX = (CONFIG.WIDTH - game.cols * CONFIG.CELL_SIZE) / 2;
+            game.offsetY = (CONFIG.HEIGHT - game.rows * CONFIG.CELL_SIZE) / 2;
+            
+            // 生成迷宫
+            generateMaze();
+            
+            // 设置玩家
+            game.player.gridX = 0;
+            game.player.gridY = 0;
+            game.player.x = game.offsetX + CONFIG.CELL_SIZE / 2;
+            game.player.y = game.offsetY + CONFIG.CELL_SIZE / 2;
+            game.player.targetX = game.player.x;
+            game.player.targetY = game.player.y;
+            game.player.progress = 1;
+            
+            // 设置出口
+            game.door = { x: game.cols - 1, y: game.rows - 1, open: false };
+            
+            // 设置钥匙
+            game.keys = [];
+            for (let i = 0; i < game.totalKeys; i++) {
+                let keyX, keyY;
+                do {
+                    keyX = Math.floor(Math.random() * game.cols);
+                    keyY = Math.floor(Math.random() * game.rows);
+                } while (
+                    (keyX === 0 && keyY === 0) ||
+                    (keyX === game.door.x && keyY === game.door.y) ||
+                    game.keys.some(k => k.x === keyX && k.y === keyY)
+                );
+                game.keys.push({ x: keyX, y: keyY, collected: false });
+            }
+            
+            // 设置谜题
+            setupPuzzle(config.type || 'dual');
+            
+            // 更新UI
+            updateUI();
+            updateTimeline();
+            document.getElementById('hint-bar').textContent = config.hint || '';
+            
+            // 隐藏覆盖层
+            document.getElementById('pause-screen').style.display = 'none';
+            document.getElementById('win-screen').style.display = 'none';
+        }
+        
+        // ============================================
+        // 迷宫生成
+        // ============================================
+        function generateMaze() {
+            game.maze = [];
+            for (let y = 0; y < game.rows; y++) {
+                game.maze[y] = [];
+                for (let x = 0; x < game.cols; x++) {
+                    game.maze[y][x] = {
+                        walls: { top: true, right: true, bottom: true, left: true },
+                        visited: false
+                    };
+                }
+            }
+            
+            // DFS算法生成迷宫
+            const stack = [];
+            let current = { x: 0, y: 0 };
+            game.maze[0][0].visited = true;
+            
+            while (true) {
+                const neighbors = [];
+                const directions = [
+                    { x: 0, y: -1, wall: 'top', opposite: 'bottom' },
+                    { x: 1, y: 0, wall: 'right', opposite: 'left' },
+                    { x: 0, y: 1, wall: 'bottom', opposite: 'top' },
+                    { x: -1, y: 0, wall: 'left', opposite: 'right' }
+                ];
+                
+                for (const dir of directions) {
+                    const newX = current.x + dir.x;
+                    const newY = current.y + dir.y;
+                    
+                    if (newX >= 0 && newX < game.cols && 
+                        newY >= 0 && newY < game.rows && 
+                        !game.maze[newY][newX].visited) {
+                        neighbors.push({
+                            x: newX, y: newY,
+                            wall: dir.wall,
+                            opposite: dir.opposite
+                        });
+                    }
+                }
+                
+                if (neighbors.length > 0) {
+                    const next = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    stack.push(current);
+                    
+                    // 移除墙壁
+                    game.maze[current.y][current.x].walls[next.wall] = false;
+                    game.maze[next.y][next.x].walls[next.opposite] = false;
+                    
+                    current = { x: next.x, y: next.y };
+                    game.maze[current.y][current.x].visited = true;
+                } else if (stack.length > 0) {
+                    current = stack.pop();
+                } else {
+                    break;
+                }
+            }
+        }
+        
+        // ============================================
+        // 谜题设置
+        // ============================================
+        function setupPuzzle(type) {
+            game.switches = [];
+            
+            if (type === 'dual') {
+                // 双开关门
+                let s1x, s1y, s2x, s2y;
+                do {
+                    s1x = 1 + Math.floor(Math.random() * (game.cols - 2));
+                    s1y = 1 + Math.floor(Math.random() * (game.rows - 2));
+                    s2x = 1 + Math.floor(Math.random() * (game.cols - 2));
+                    s2y = 1 + Math.floor(Math.random() * (game.rows - 2));
+                } while (Math.abs(s1x - s2x) + Math.abs(s1y - s2y) < 3);
+                
+                game.switches.push(
+                    { x: s1x, y: s1y, on: false, permanent: false },
+                    { x: s2x, y: s2y, on: false, permanent: false }
+                );
+                
+            } else if (type === 'triple') {
+                // 三开关门
+                const points = [];
+                for (let i = 0; i < 3; i++) {
+                    let px, py;
+                    do {
+                        px = 1 + Math.floor(Math.random() * (game.cols - 2));
+                        py = 1 + Math.floor(Math.random() * (game.rows - 2));
+                    } while (points.some(p => Math.abs(p.x - px) + Math.abs(p.y - py) < 2));
+                    points.push({ x: px, y: py });
+                }
+                
+                game.switches = points.map(p => ({
+                    x: p.x, y: p.y, on: false, permanent: false
+                }));
+                
+            } else if (type === 'platform') {
+                // 移动平台
+                const platformCount = 2;
+                
+                for (let i = 0; i < platformCount; i++) {
+                    const startX = 1 + Math.floor(Math.random() * (game.cols - 3));
+                    const startY = 1 + Math.floor(Math.random() * (game.rows - 3));
+                    
+                    // 创建路径点
+                    const path = [
+                        { x: startX, y: startY },
+                        { x: startX + 2, y: startY },
+                        { x: startX + 2, y: startY + 2 },
+                        { x: startX, y: startY + 2 }
+                    ];
+                    
+                    game.platforms.push({
+                        path: path,
+                        currentIdx: 0,
+                        x: path[0].x,
+                        y: path[0].y,
+                        progress: 0,
+                        speed: 0.3 + Math.random() * 0.4,
+                        pauseTime: 0,
+                        pauseDuration: 2000
+                    });
+                }
+                
+                // 在平台上放置开关
+                game.switches.push({
+                    x: game.platforms[0].path[0].x,
+                    y: game.platforms[0].path[0].y,
+                    on: false,
+                    permanent: false,
+                    platformIndex: 0
+                });
+                
+                game.switches.push({
+                    x: game.platforms[1].path[0].x,
+                    y: game.platforms[1].path[0].y,
+                    on: false,
+                    permanent: false,
+                    platformIndex: 1
+                });
+                
+                game.stats.platforms++;
+                saveGameData();
+                
+            } else if (type === 'time') {
+                // 时间锁
+                let s1x, s1y, s2x, s2y;
+                do {
+                    s1x = 1 + Math.floor(Math.random() * (game.cols - 2));
+                    s1y = 1 + Math.floor(Math.random() * (game.rows - 2));
+                    s2x = 1 + Math.floor(Math.random() * (game.cols - 2));
+                    s2y = 1 + Math.floor(Math.random() * (game.rows - 2));
+                } while (Math.abs(s1x - s2x) + Math.abs(s1y - s2y) < 3);
+                
+                game.switches.push(
+                    { x: s1x, y: s1y, on: false, permanent: false },
+                    { x: s2x, y: s2y, on: false, permanent: false }
+                );
+                
+                game.timeLock = {
+                    startTime: Date.now(),
+                    duration: 20000,
+                    closed: false
+                };
+            }
+        }
+        
+        // ============================================
+        // 游戏循环
+        // ============================================
+        function gameLoop(timestamp) {
+            if (!game.running) return;
+            
+            const now = Date.now();
+            const deltaTime = now - game.lastTime;
+            game.lastTime = now;
+            
+            if (!game.paused && !game.levelComplete) {
+                game.gameTime = (now - game.gameStartTime) / 1000;
+                update(deltaTime);
+            }
+            
+            render();
+            updateTimeline();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ============================================
+        // 更新
+        // ============================================
+        function update(deltaTime) {
+            // 更新玩家移动
+            if (game.player.progress < 1) {
+                game.player.progress = Math.min(1, game.player.progress + 0.15);
+                game.player.x += (game.player.targetX - game.player.x) * game.player.progress;
+                game.player.y += (game.player.targetY - game.player.y) * game.player.progress;
+            }
+            
+            // 更新分身
+            for (let i = game.ghosts.length - 1; i >= 0; i--) {
+                const ghost = game.ghosts[i];
+                ghost.life -= deltaTime;
+                
+                // 分身消失
+                if (ghost.life <= 0) {
+                    game.ghosts.splice(i, 1);
+                    playSound('ghostDisappear');
+                    showToast('👻 分身消失了！');
+                }
+            }
+            
+            // 更新平台
+            updatePlatforms(deltaTime);
+            
+            // 更新开关（平台上的开关跟随平台）
+            updateSwitchPositions();
+            
+            // 检查开关状态
+            checkSwitches();
+            
+            // 更新时间锁
+            updateTimeLock();
+            
+            // 检查胜利条件
+            checkWinCondition();
+        }
+        
+        function updatePlatforms(deltaTime) {
+            for (const platform of game.platforms) {
+                if (platform.pauseTime > 0) {
+                    platform.pauseTime -= deltaTime;
+                    continue;
+                }
+                
+                platform.progress += deltaTime * platform.speed / 1000;
+                
+                if (platform.progress >= 1) {
+                    platform.progress = 0;
+                    platform.currentIdx = (platform.currentIdx + 1) % platform.path.length;
+                    platform.pauseTime = platform.pauseDuration;
+                }
+                
+                const from = platform.path[platform.currentIdx];
+                const toIdx = (platform.currentIdx + 1) % platform.path.length;
+                const to = platform.path[toIdx];
+                
+                platform.x = from.x + (to.x - from.x) * platform.progress;
+                platform.y = from.y + (to.y - from.y) * platform.progress;
+            }
+        }
+        
+        function updateSwitchPositions() {
+            for (const sw of game.switches) {
+                if (sw.platformIndex !== undefined && game.platforms[sw.platformIndex]) {
+                    const platform = game.platforms[sw.platformIndex];
+                    sw.x = Math.round(platform.x);
+                    sw.y = Math.round(platform.y);
+                }
+            }
+        }
+        
+        function checkSwitches() {
+            if (game.switches.length === 0) return;
+            
+            let allOn = true;
+            
+            for (const sw of game.switches) {
+                // 检查玩家是否在开关上
+                const playerOn = game.player.gridX === sw.x && game.player.gridY === sw.y;
+                
+                // 检查分身是否在开关上
+                let ghostOn = false;
+                for (const ghost of game.ghosts) {
+                    if (ghost.active && ghost.gridX === sw.x && ghost.gridY === sw.y) {
+                        ghostOn = true;
+                        break;
+                    }
+                }
+                
+                const wasOn = sw.on;
+                sw.on = playerOn || ghostOn || sw.permanent;
+                
+                if (sw.on && !wasOn) {
+                    playSound('switchOn');
+                }
+                
+                if (!sw.on) allOn = false;
+            }
+            
+            // 所有开关激活，开门
+            if (allOn && !game.door.open) {
+                game.door.open = true;
+                game.switches.forEach(s => s.permanent = true);
+                playSound('doorOpen');
+                showToast('🚪 门开了！');
+            }
+        }
+        
+        function updateTimeLock() {
+            if (!game.timeLock) return;
+            
+            const elapsed = Date.now() - game.timeLock.startTime;
+            const remaining = Math.max(0, game.timeLock.duration - elapsed);
+            
+            if (remaining <= 0 && !game.timeLock.closed) {
+                game.timeLock.closed = true;
+                game.door.open = false;
+                playSound('timeUp');
+                showToast('⏰ 时间到！门已关闭');
+            }
+            
+            // 更新时间显示
+            const timerElement = document.getElementById('stat-time');
+            if (game.timeLock) {
+                timerElement.textContent = game.timeLock.closed ? '关闭' : `${(remaining / 1000).toFixed(1)}s`;
+            }
+        }
+        
+        function checkWinCondition() {
+            if (game.levelComplete) return;
+            
+            const allKeysCollected = game.keys.every(k => k.collected);
+            const atExit = game.player.gridX === game.door.x && game.player.gridY === game.door.y;
+            
+            if (allKeysCollected && game.door.open && atExit) {
+                game.levelComplete = true;
+                
+                // 更新统计
+                const completionTime = (Date.now() - game.gameStartTime) / 1000;
+                game.stats.wins++;
+                game.stats.keys += game.keysCollected;
+                game.stats.ghosts += game.ghostsUsed;
+                
+                if (game.stats.bestTime === 0 || completionTime < game.stats.bestTime) {
+                    game.stats.bestTime = Math.round(completionTime);
+                }
+                
+                if (game.ghostsUsed <= 1) {
+                    game.stats.perfect++;
+                }
+                
+                saveGameData();
+                checkAchievements();
+                
+                // 显示胜利界面
+                document.getElementById('win-info').textContent = 
+                    `第 ${game.currentLevel} 关完成\n用时 ${completionTime.toFixed(1)} 秒 | 使用 ${game.ghostsUsed} 个分身`;
+                document.getElementById('win-screen').style.display = 'flex';
+                
+                playSound('levelComplete');
+            }
+        }
+        
+        // ============================================
+        // 时间线
+        // ============================================
+        function updateTimeline() {
+            const progress = (game.gameTime / CONFIG.TIMELINE_DURATION) * 100;
+            document.getElementById('timeline-progress').style.width = `${Math.min(100, progress)}%`;
+            document.getElementById('timeline-cursor').style.left = `${Math.min(100, progress)}%`;
+            document.getElementById('timeline-time').textContent = `${game.gameTime.toFixed(1)}s / ${CONFIG.TIMELINE_DURATION}.0s`;
+            
+            // 更新分身标记
+            let markersHtml = '';
+            for (const marker of game.ghostMarkers) {
+                const left = (marker.time / CONFIG.TIMELINE_DURATION) * 100;
+                const isActive = game.gameTime >= marker.time && game.gameTime < marker.time + 5;
+                markersHtml += `<div class="timeline-marker ${isActive ? 'active' : ''}" style="left:${left}%">👻</div>`;
+            }
+            document.getElementById('timeline-markers').innerHTML = markersHtml;
+        }
+        
+        function handleTimelineClick(e) {
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const percent = x / rect.width;
+            const time = percent * CONFIG.TIMELINE_DURATION;
+            placeGhostAtTime(time);
+        }
+        
+        function placeGhostAtTime(time) {
+            if (game.levelComplete || game.paused) return;
+            
+            if (game.ghosts.length >= game.maxGhosts) {
+                showToast(`👻 分身上限 (${game.maxGhosts})`);
+                return;
+            }
+            
+            const ghost = {
+                gridX: game.player.gridX,
+                gridY: game.player.gridY,
+                x: game.player.x,
+                y: game.player.y,
+                targetTime: time,
+                active: false,
+                life: 30000,
+                alpha: 0.7
+            };
+            
+            game.ghosts.push(ghost);
+            game.ghostMarkers.push({ time: time });
+            game.ghostsUsed++;
+            
+            updateUI();
+            playSound('ghostCreate');
+            showToast(`👻 分身将在 ${time.toFixed(1)}s 出现！`);
+        }
+        
+        // ============================================
+        // 渲染
+        // ============================================
+        function render() {
+            const ctx = game.ctx;
+            const colors = CONFIG.COLORS[game.currentTheme] || CONFIG.COLORS.neon;
+            
+            // 清空画布
+            ctx.fillStyle = colors.background;
+            ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+            
+            if (!game.maze) return;
+            
+            const ox = game.offsetX;
+            const oy = game.offsetY;
+            
+            // 绘制网格背景
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x <= CONFIG.WIDTH; x += CONFIG.CELL_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CONFIG.HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= CONFIG.HEIGHT; y += CONFIG.CELL_SIZE) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CONFIG.WIDTH, y);
+                ctx.stroke();
+            }
+            
+            // 绘制平台路径
+            for (const platform of game.platforms) {
+                ctx.strokeStyle = `${colors.platform}66`;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                
+                ctx.beginPath();
+                ctx.moveTo(ox + platform.path[0].x * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2, 
+                          oy + platform.path[0].y * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2);
+                
+                for (let i = 1; i < platform.path.length; i++) {
+                    ctx.lineTo(ox + platform.path[i].x * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2, 
+                              oy + platform.path[i].y * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2);
+                }
+                
+                ctx.closePath();
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+            
+            // 绘制平台
+            for (const platform of game.platforms) {
+                const px = ox + platform.x * CONFIG.CELL_SIZE;
+                const py = oy + platform.y * CONFIG.CELL_SIZE;
+                
+                // 平台发光
+                ctx.fillStyle = `${colors.platform}33`;
+                ctx.beginPath();
+                ctx.arc(px + CONFIG.CELL_SIZE / 2, py + CONFIG.CELL_SIZE / 2, CONFIG.CELL_SIZE / 2 + 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 平台主体
+                ctx.fillStyle = colors.platform;
+                ctx.fillRect(px + 6, py + 6, CONFIG.CELL_SIZE - 12, CONFIG.CELL_SIZE - 12);
+                
+                // 平台图标
+                ctx.fillStyle = '#fff';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('⬛', px + CONFIG.CELL_SIZE / 2, py + CONFIG.CELL_SIZE / 2);
+            }
+            
+            // 绘制迷宫墙壁
+            ctx.strokeStyle = colors.wall;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            
+            for (let y = 0; y < game.rows; y++) {
+                for (let x = 0; x < game.cols; x++) {
+                    const cell = game.maze[y][x];
+                    const cellX = ox + x * CONFIG.CELL_SIZE;
+                    const cellY = oy + y * CONFIG.CELL_SIZE;
+                    
+                    if (cell.walls.top) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY);
+                        ctx.lineTo(cellX + CONFIG.CELL_SIZE, cellY);
+                        ctx.stroke();
+                    }
+                    
+                    if (cell.walls.right) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX + CONFIG.CELL_SIZE, cellY);
+                        ctx.lineTo(cellX + CONFIG.CELL_SIZE, cellY + CONFIG.CELL_SIZE);
+                        ctx.stroke();
+                    }
+                    
+                    if (cell.walls.bottom) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY + CONFIG.CELL_SIZE);
+                        ctx.lineTo(cellX + CONFIG.CELL_SIZE, cellY + CONFIG.CELL_SIZE);
+                        ctx.stroke();
+                    }
+                    
+                    if (cell.walls.left) {
+                        ctx.beginPath();
+                        ctx.moveTo(cellX, cellY);
+                        ctx.lineTo(cellX, cellY + CONFIG.CELL_SIZE);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            // 绘制开关
+            for (const sw of game.switches) {
+                const sx = ox + sw.x * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                const sy = oy + sw.y * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                
+                // 开关背景
+                ctx.fillStyle = sw.on ? colors.switchOn : colors.switchOff;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 14, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 永久激活效果
+                if (sw.permanent) {
+                    ctx.strokeStyle = colors.switchPermanent;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 18, 0, Math.PI * 2);
+                    ctx.stroke();
+                    
+                    // 脉冲动画
+                    const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+                    ctx.globalAlpha = pulse;
+                    ctx.strokeStyle = colors.switchPermanent;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                // 开关图标
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(sw.on ? '✓' : '○', sx, sy);
+            }
+            
+            // 绘制钥匙
+            for (const key of game.keys) {
+                if (key.collected) continue;
+                
+                const kx = ox + key.x * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                const ky = oy + key.y * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                
+                // 发光效果
+                ctx.fillStyle = `${colors.key}66`;
+                ctx.beginPath();
+                ctx.arc(kx, ky, 18, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 钥匙样式
+                ctx.fillStyle = colors.key;
+                ctx.shadowColor = colors.key;
+                ctx.shadowBlur = 10;
+                
+                // 根据样式绘制
+                if (game.keyStyle === 'gem') {
+                    ctx.beginPath();
+                    ctx.arc(kx, ky, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (game.keyStyle === 'star') {
+                    drawStar(ctx, kx, ky, 12, 5, 0.5);
+                    ctx.fill();
+                } else if (game.keyStyle === 'coin') {
+                    ctx.beginPath();
+                    ctx.arc(kx, ky, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = `${colors.key}aa`;
+                    ctx.beginPath();
+                    ctx.arc(kx, ky, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // 经典钥匙
+                    ctx.beginPath();
+                    ctx.arc(kx, ky - 6, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillRect(kx - 3, ky - 6, 6, 16);
+                }
+                
+                ctx.shadowBlur = 0;
+            }
+            
+            // 绘制出口
+            const doorX = ox + game.door.x * CONFIG.CELL_SIZE;
+            const doorY = oy + game.door.y * CONFIG.CELL_SIZE;
+            
+            // 根据样式绘制出口
+            if (game.doorStyle === 'portal') {
+                // 传送门样式
+                ctx.fillStyle = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowColor = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowBlur = game.door.open ? 20 : 8;
+                ctx.beginPath();
+                ctx.arc(doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2, 
+                       CONFIG.CELL_SIZE / 2 - 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // 内部光圈
+                if (game.door.open) {
+                    const pulse = Math.sin(Date.now() / 300) * 0.3 + 0.7;
+                    ctx.globalAlpha = pulse;
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2, 
+                           CONFIG.CELL_SIZE / 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+                
+                // 图标
+                ctx.fillStyle = '#fff';
+                ctx.font = '22px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(game.door.open ? '🌀' : '🔒', doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2);
+                
+            } else if (game.doorStyle === 'gate') {
+                // 大门样式
+                ctx.fillStyle = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowColor = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowBlur = game.door.open ? 15 : 5;
+                ctx.fillRect(doorX + 6, doorY + 6, CONFIG.CELL_SIZE - 12, CONFIG.CELL_SIZE - 12);
+                ctx.shadowBlur = 0;
+                
+                // 门把手
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(doorX + CONFIG.CELL_SIZE * 0.7, doorY + CONFIG.CELL_SIZE * 0.5, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 图标
+                ctx.font = '22px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(game.door.open ? '🚪' : '🔒', doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2);
+                
+            } else if (game.doorStyle === 'beam') {
+                // 光束样式
+                ctx.fillStyle = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowColor = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowBlur = game.door.open ? 25 : 10;
+                
+                // 中心光点
+                ctx.beginPath();
+                ctx.arc(doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2, 
+                       CONFIG.CELL_SIZE / 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 光束射线
+                if (game.door.open) {
+                    for (let i = 0; i < 8; i++) {
+                        const angle = (Math.PI * 2 / 8) * i + Date.now() / 1000;
+                        ctx.beginPath();
+                        ctx.moveTo(doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2);
+                        ctx.lineTo(
+                            doorX + CONFIG.CELL_SIZE / 2 + Math.cos(angle) * CONFIG.CELL_SIZE / 2,
+                            doorY + CONFIG.CELL_SIZE / 2 + Math.sin(angle) * CONFIG.CELL_SIZE / 2
+                        );
+                        ctx.stroke();
+                    }
+                }
+                
+                ctx.shadowBlur = 0;
+                
+                // 图标
+                ctx.fillStyle = '#fff';
+                ctx.font = '22px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(game.door.open ? '✨' : '🔒', doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2);
+                
+            } else {
+                // 漩涡样式
+                ctx.fillStyle = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowColor = game.door.open ? colors.doorOpen : colors.doorClosed;
+                ctx.shadowBlur = game.door.open ? 20 : 8;
+                
+                // 旋转漩涡
+                const rotation = Date.now() / 1000;
+                ctx.beginPath();
+                ctx.arc(doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2, 
+                       CONFIG.CELL_SIZE / 2 - 6, rotation, rotation + Math.PI * 1.5);
+                ctx.stroke();
+                
+                ctx.shadowBlur = 0;
+                
+                // 图标
+                ctx.fillStyle = '#fff';
+                ctx.font = '22px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(game.door.open ? '🌪️' : '🔒', doorX + CONFIG.CELL_SIZE / 2, doorY + CONFIG.CELL_SIZE / 2);
+            }
+            
+            // 时间锁倒计时
+            if (game.timeLock && !game.timeLock.closed) {
+                const elapsed = Date.now() - game.timeLock.startTime;
+                const remaining = Math.max(0, game.timeLock.duration - elapsed);
+                const progress = remaining / game.timeLock.duration;
+                
+                // 倒计时环
+                ctx.strokeStyle = progress > 0.3 ? colors.timeLock : '#ff0000';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(
+                    doorX + CONFIG.CELL_SIZE / 2,
+                    doorY + CONFIG.CELL_SIZE / 2,
+                    CONFIG.CELL_SIZE / 2 - 2,
+                    -Math.PI / 2,
+                    -Math.PI / 2 + Math.PI * 2 * progress
+                );
+                ctx.stroke();
+                
+                // 倒计时文字
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${(remaining / 1000).toFixed(1)}`, doorX + CONFIG.CELL_SIZE / 2, doorY - 10);
+            }
+            
+            // 绘制分身
+            for (const ghost of game.ghosts) {
+                // 检查分身是否应该激活
+                if (!ghost.active && game.gameTime >= ghost.targetTime) {
+                    ghost.active = true;
+                    playSound('ghostAppear');
+                }
+                
+                if (!ghost.active) continue;
+                
+                const gx = ox + ghost.gridX * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                const gy = oy + ghost.gridY * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+                
+                // 根据剩余时间计算透明度
+                const lifeRatio = ghost.life / 30000;
+                ghost.alpha = Math.min(1, lifeRatio) * 0.7;
+                
+                // 快要消失时闪烁
+                let color = colors.ghost;
+                if (lifeRatio < 0.3) {
+                    const flash = Math.sin(Date.now() / 100) > 0;
+                    color = flash ? '#ff6b6b' : colors.ghost;
+                }
+                
+                ctx.globalAlpha = ghost.alpha;
+                
+                // 发光效果
+                ctx.fillStyle = `${color}44`;
+                ctx.beginPath();
+                ctx.arc(gx, gy, CONFIG.GHOST_SIZE / 2 + 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 本体
+                ctx.fillStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.roundRect(gx - CONFIG.GHOST_SIZE / 2, gy - CONFIG.GHOST_SIZE / 2, 
+                             CONFIG.GHOST_SIZE, CONFIG.GHOST_SIZE, 6);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // 根据模型绘制
+                if (game.ghostModel === 'shadow') {
+                    // 影子样式
+                    ctx.fillStyle = '#000';
+                    ctx.globalAlpha = ghost.alpha * 0.5;
+                    ctx.beginPath();
+                    ctx.arc(gx, gy, CONFIG.GHOST_SIZE / 3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (game.ghostModel === 'echo') {
+                    // 回声样式
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 2;
+                    for (let i = 1; i <= 3; i++) {
+                        ctx.globalAlpha = ghost.alpha * (0.3 / i);
+                        ctx.beginPath();
+                        ctx.arc(gx, gy, CONFIG.GHOST_SIZE / 2 + i * 5, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                } else if (game.ghostModel === 'clone') {
+                    // 克隆样式（和玩家一样）
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.roundRect(gx - CONFIG.GHOST_SIZE / 2, gy - CONFIG.GHOST_SIZE / 2, 
+                                 CONFIG.GHOST_SIZE, CONFIG.GHOST_SIZE, 6);
+                    ctx.fill();
+                    
+                    // 眼睛
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath();
+                    ctx.arc(gx - 4, gy - 2, 2, 0, Math.PI * 2);
+                    ctx.arc(gx + 4, gy - 2, 2, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // 默认幽灵样式
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('👻', gx, gy);
+                }
+                
+                // 生命周期指示器
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(0,0,0,0.7)';
+                ctx.fillRect(gx - 12, gy - CONFIG.GHOST_SIZE / 2 - 14, 24, 10);
+                ctx.fillStyle = lifeRatio > 0.3 ? color : '#ff6b6b';
+                ctx.fillRect(gx - 11, gy - CONFIG.GHOST_SIZE / 2 - 13, 22 * lifeRatio, 8);
+                
+                ctx.globalAlpha = 1;
+            }
+            
+            // 绘制玩家
+            const px = game.player.x;
+            const py = game.player.y;
+            
+            // 根据模型绘制
+            if (game.playerModel === 'cat') {
+                // 猫咪样式
+                ctx.fillStyle = colors.player;
+                ctx.shadowColor = colors.player;
+                ctx.shadowBlur = 15;
+                
+                // 身体
+                ctx.beginPath();
+                ctx.roundRect(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 2, 
+                             CONFIG.PLAYER_SIZE, CONFIG.PLAYER_SIZE, 8);
+                ctx.fill();
+                
+                // 猫耳
+                ctx.beginPath();
+                ctx.moveTo(px - CONFIG.PLAYER_SIZE / 3, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE);
+                ctx.lineTo(px, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(px + CONFIG.PLAYER_SIZE / 3, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE);
+                ctx.lineTo(px, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 猫脸
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(px - 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.arc(px + 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 猫嘴
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(px, py + 2);
+                ctx.lineTo(px - 4, py + 5);
+                ctx.moveTo(px, py + 2);
+                ctx.lineTo(px + 4, py + 5);
+                ctx.stroke();
+                
+            } else if (game.playerModel === 'fox') {
+                // 狐狸样式
+                ctx.fillStyle = '#ff6348';
+                ctx.shadowColor = '#ff6348';
+                ctx.shadowBlur = 15;
+                
+                // 身体
+                ctx.beginPath();
+                ctx.roundRect(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 2, 
+                             CONFIG.PLAYER_SIZE, CONFIG.PLAYER_SIZE, 8);
+                ctx.fill();
+                
+                // 狐狸耳朵
+                ctx.beginPath();
+                ctx.moveTo(px - CONFIG.PLAYER_SIZE / 3, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE * 0.8);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 6, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.moveTo(px + CONFIG.PLAYER_SIZE / 3, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE * 0.8);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 6, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 狐狸脸
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(px - 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.arc(px + 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 鼻子
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(px, py + 2, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+            } else if (game.playerModel === 'robot') {
+                // 机器人样式
+                ctx.fillStyle = '#00d2d3';
+                ctx.shadowColor = '#00d2d3';
+                ctx.shadowBlur = 15;
+                
+                // 身体
+                ctx.fillRect(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 2, 
+                            CONFIG.PLAYER_SIZE, CONFIG.PLAYER_SIZE);
+                
+                // 天线
+                ctx.fillRect(px - 2, py - CONFIG.PLAYER_SIZE / 2 - 8, 4, 8);
+                ctx.beginPath();
+                ctx.arc(px, py - CONFIG.PLAYER_SIZE / 2 - 8, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 眼睛
+                ctx.fillStyle = '#ff0';
+                ctx.beginPath();
+                ctx.arc(px - 6, py - 4, 4, 0, Math.PI * 2);
+                ctx.arc(px + 6, py - 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 嘴巴
+                ctx.fillStyle = '#000';
+                ctx.fillRect(px - 8, py + 4, 16, 2);
+                
+            } else if (game.playerModel === 'star') {
+                // 星星样式
+                ctx.fillStyle = '#ffd700';
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 15;
+                
+                drawStar(ctx, px, py, CONFIG.PLAYER_SIZE / 2, 5, 0.5);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 眼睛
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(px - 5, py - 3, 2, 0, Math.PI * 2);
+                ctx.arc(px + 5, py - 3, 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+            } else if (game.playerModel === 'heart') {
+                // 爱心样式
+                ctx.fillStyle = '#ff4757';
+                ctx.shadowColor = '#ff4757';
+                ctx.shadowBlur = 15;
+                
+                drawHeart(ctx, px, py, CONFIG.PLAYER_SIZE / 2);
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+            } else if (game.playerModel === 'diamond') {
+                // 钻石样式
+                ctx.fillStyle = '#2ed573';
+                ctx.shadowColor = '#2ed573';
+                ctx.shadowBlur = 15;
+                
+                // 钻石形状
+                ctx.beginPath();
+                ctx.moveTo(px, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 2, py);
+                ctx.lineTo(px, py + CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 2, py);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 高光
+                ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                ctx.beginPath();
+                ctx.moveTo(px - CONFIG.PLAYER_SIZE / 4, py - CONFIG.PLAYER_SIZE / 4);
+                ctx.lineTo(px, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 4, py - CONFIG.PLAYER_SIZE / 4);
+                ctx.closePath();
+                ctx.fill();
+                
+            } else if (game.playerModel === 'crown') {
+                // 皇冠样式
+                ctx.fillStyle = '#ffd700';
+                ctx.shadowColor = '#ffd700';
+                ctx.shadowBlur = 15;
+                
+                // 皇冠形状
+                ctx.beginPath();
+                ctx.moveTo(px - CONFIG.PLAYER_SIZE / 2, py + CONFIG.PLAYER_SIZE / 4);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 4);
+                ctx.lineTo(px - CONFIG.PLAYER_SIZE / 4, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px, py - CONFIG.PLAYER_SIZE / 4);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 4, py - CONFIG.PLAYER_SIZE / 2);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 4);
+                ctx.lineTo(px + CONFIG.PLAYER_SIZE / 2, py + CONFIG.PLAYER_SIZE / 4);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.shadowBlur = 0;
+                
+                // 宝石
+                ctx.fillStyle = '#ff0';
+                ctx.beginPath();
+                ctx.arc(px, py - CONFIG.PLAYER_SIZE / 4, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+            } else {
+                // 默认样式
+                ctx.fillStyle = colors.player;
+                ctx.shadowColor = colors.player;
+                ctx.shadowBlur = 15;
+                ctx.beginPath();
+                ctx.roundRect(px - CONFIG.PLAYER_SIZE / 2, py - CONFIG.PLAYER_SIZE / 2, 
+                             CONFIG.PLAYER_SIZE, CONFIG.PLAYER_SIZE, 6);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // 眼睛
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(px - 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.arc(px + 5, py - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        // 辅助绘制函数
+        function drawStar(ctx, x, y, radius, points, innerRadius) {
+            ctx.beginPath();
+            for (let i = 0; i < points * 2; i++) {
+                const angle = (Math.PI / points) * i - Math.PI / 2;
+                const r = i % 2 === 0 ? radius : radius * innerRadius;
+                const px = x + Math.cos(angle) * r;
+                const py = y + Math.sin(angle) * r;
+                
+                if (i === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.closePath();
+        }
+        
+        function drawHeart(ctx, x, y, size) {
+            ctx.beginPath();
+            ctx.moveTo(x, y + size / 4);
+            ctx.quadraticCurveTo(x, y, x + size / 4, y);
+            ctx.quadraticCurveTo(x + size / 2, y, x + size / 2, y + size / 4);
+            ctx.quadraticCurveTo(x + size / 2, y, x + size * 3 / 4, y);
+            ctx.quadraticCurveTo(x + size, y, x + size, y + size / 4);
+            ctx.quadraticCurveTo(x + size, y + size / 2, x + size / 2, y + size * 3 / 4);
+            ctx.quadraticCurveTo(x, y + size / 2, x, y + size / 4);
+            ctx.closePath();
+        }
+        
+        // ============================================
+        // 输入处理
+        // ============================================
+        function handleCanvasClick(e) {
+            if (game.levelComplete || game.paused) return;
+            
+            const rect = game.canvas.getBoundingClientRect();
+            const scaleX = CONFIG.WIDTH / rect.width;
+            const scaleY = CONFIG.HEIGHT / rect.height;
+            
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+            
+            // 底部区域触发分身
+            if (clickY > CONFIG.HEIGHT * 0.85) {
+                createGhost();
+                return;
+            }
+            
+            // 计算移动方向
+            const dx = clickX - game.player.x;
+            const dy = clickY - game.player.y;
+            
+            if (Math.abs(dx) > Math.abs(dy)) {
+                movePlayer(dx > 0 ? 1 : -1, 0);
+            } else {
+                movePlayer(0, dy > 0 ? 1 : -1);
+            }
+        }
+        
+        function handleCanvasTouch(e) {
+            e.preventDefault();
+            if (game.levelComplete || game.paused) return;
+            
+            const touch = e.touches[0];
+            const rect = game.canvas.getBoundingClientRect();
+            const scaleX = CONFIG.WIDTH / rect.width;
+            const scaleY = CONFIG.HEIGHT / rect.height;
+            
+            const touchX = (touch.clientX - rect.left) * scaleX;
+            const touchY = (touch.clientY - rect.top) * scaleY;
+            
+            if (touchY > CONFIG.HEIGHT * 0.85) {
+                createGhost();
+                return;
+            }
+            
+            const dx = touchX - game.player.x;
+            const dy = touchY - game.player.y;
+            
+            if (Math.abs(dx) > Math.abs(dy)) {
+                movePlayer(dx > 0 ? 1 : -1, 0);
+            } else {
+                movePlayer(0, dy > 0 ? 1 : -1);
+            }
+        }
+        
+        function handleKeyDown(e) {
+            if (game.levelComplete) return;
+            if (e.key === 'Escape') {
+                togglePause();
+                return;
+            }
+            if (game.paused) return;
+            
+            switch (e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    movePlayer(1, 0);
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    createGhost();
+                    break;
+            }
+        }
+        
+        // ============================================
+        // 玩家移动
+        // ============================================
+        function movePlayer(dx, dy) {
+            if (game.player.progress < 1) return;
+            
+            const newX = game.player.gridX + dx;
+            const newY = game.player.gridY + dy;
+            
+            // 边界检查
+            if (newX < 0 || newX >= game.cols || newY < 0 || newY >= game.rows) {
+                return;
+            }
+            
+            // 墙壁检查
+            const cell = game.maze[game.player.gridY][game.player.gridX];
+            if (dx === 1 && cell.walls.right) return;
+            if (dx === -1 && cell.walls.left) return;
+            if (dy === 1 && cell.walls.bottom) return;
+            if (dy === -1 && cell.walls.top) return;
+            
+            // 移动
+            game.player.gridX = newX;
+            game.player.gridY = newY;
+            game.player.targetX = game.offsetX + newX * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+            game.player.targetY = game.offsetY + newY * CONFIG.CELL_SIZE + CONFIG.CELL_SIZE / 2;
+            game.player.progress = 0;
+            
+            playSound('move');
+            
+            // 检查钥匙收集
+            for (const key of game.keys) {
+                if (!key.collected && key.x === game.player.gridX && key.y === game.player.gridY) {
+                    key.collected = true;
+                    game.keysCollected++;
+                    updateUI();
+                    playSound('keyCollect');
+                    showToast('🔑 收集钥匙！');
+                }
+            }
+        }
+        
+        // ============================================
+        // 创建分身
+        // ============================================
+        function createGhost() {
+            if (game.levelComplete || game.paused) return;
+            
+            if (game.ghosts.length >= game.maxGhosts) {
+                showToast(`👻 分身上限 (${game.maxGhosts})`);
+                return;
+            }
+            
+            // 检查是否有分身在同一位置
+            const existingGhost = game.ghosts.find(g => 
+                g.gridX === game.player.gridX && 
+                g.gridY === game.player.gridY
+            );
+            
+            if (existingGhost) {
+                // 刷新分身生命
+                existingGhost.life = 30000;
+                showToast('👻 分身生命已刷新！');
+                playSound('ghostRefresh');
+                return;
+            }
+            
+            // 创建新分身
+            game.ghosts.push({
+                gridX: game.player.gridX,
+                gridY: game.player.gridY,
+                x: game.player.x,
+                y: game.player.y,
+                life: 30000,
+                maxLife: 30000,
+                alpha: 0.7,
+                active: true
+            });
+            
+            game.ghostsUsed++;
+            updateUI();
+            playSound('ghostCreate');
+            showToast('👻 分身已创建！');
+        }
+        
+        // ============================================
+        // 游戏控制
+        // ============================================
+        function togglePause() {
+            if (game.levelComplete) return;
+            game.paused = !game.paused;
+            document.getElementById('pause-screen').style.display = game.paused ? 'flex' : 'none';
+            
+            if (game.paused) {
+                playSound('pause');
+            } else {
+                playSound('resume');
+            }
+        }
+        
+        function restartLevel() {
+            hideModal('pause-screen');
+            game.paused = false;
+            loadLevel(game.currentLevel, game.isCustom ? game.customLevels.find(l => l.id === game.customId) : null);
+            showToast('🔄 关卡已重置');
+        }
+        
+        function goToMenu() {
+            hideModal('pause-screen');
+            game.paused = false;
+            loadLevel(1);
+            document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.level-btn[data-level="1"]').classList.add('active');
+            showToast('🏠 返回主菜单');
+        }
+        
+        function nextLevel() {
+            document.getElementById('win-screen').style.display = 'none';
+            
+            if (game.isCustom) {
+                game.isCustom = false;
+                game.customId = null;
+                loadLevel(1);
+                
+                document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                document.querySelector('.level-btn[data-level="1"]').classList.add('active');
+            } else {
+                const next = game.currentLevel + 1;
+                if (next <= LEVELS.length) {
+                    loadLevel(next);
+                    document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelector(`.level-btn[data-level="${next}"]`).classList.add('active');
+                } else {
+                    showToast('🎉 恭喜通关所有关卡！');
+                    loadLevel(1);
+                    document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelector('.level-btn[data-level="1"]').classList.add('active');
+                }
+            }
+        }
+        
+        function toggleSound() {
+            game.soundEnabled = !game.soundEnabled;
+            document.getElementById('sound-btn').textContent = game.soundEnabled ? '🔊' : '🔇';
+        }
+        
+        function applyTheme() {
+            saveGameData();
+            hideModal('theme-modal');
+            showToast('🎨 主题已应用！');
+        }
+        
+        // ============================================
+        // UI更新
+        // ============================================
+        function updateUI() {
+            document.getElementById('stat-level').textContent = game.currentLevel;
+            document.getElementById('stat-keys').textContent = `${game.keysCollected}/${game.totalKeys}`;
+            document.getElementById('stat-ghosts').textContent = `${game.ghosts.length}/${game.maxGhosts}`;
+            
+            if (!game.timeLock) {
+                document.getElementById('stat-time').textContent = '-';
+            }
+        }
+        
+        function updateAchievementBadge() {
+            const badge = document.getElementById('ach-badge');
+            badge.textContent = game.achievements.length;
+            badge.style.display = game.achievements.length > 0 ? 'flex' : 'none';
+        }
+        
+        // ============================================
+        // 编辑器功能
+        // ============================================
+        function generateLevel() {
+            const width = parseInt(document.getElementById('edit-width').value);
+            const height = parseInt(document.getElementById('edit-height').value);
+            const keys = parseInt(document.getElementById('edit-keys').value);
+            const ghosts = parseInt(document.getElementById('edit-ghosts').value);
+            const puzzleType = document.getElementById('edit-type').value;
+            const name = document.getElementById('edit-name').value || `关卡 ${Date.now()}`;
+            
+            const config = {
+                id: Date.now().toString(),
+                name: name,
+                r: height,
+                c: width,
+                k: keys,
+                g: ghosts,
+                type: puzzleType,
+                hint: '用分身协作解谜！注意分身的生命周期。'
+            };
+            
+            game.customLevels.push(config);
+            game.stats.created++;
+            saveGameData();
+            checkAchievements();
+            
+            game.isCustom = true;
+            game.customId = config.id;
+            loadLevel(1, config);
+            
+            hideModal('edit-modal');
+            showToast(`✏️ 关卡 "${name}" 已创建`);
+        }
+        
+        function saveCustomLevel() {
+            const width = parseInt(document.getElementById('edit-width').value);
+            const height = parseInt(document.getElementById('edit-height').value);
+            const keys = parseInt(document.getElementById('edit-keys').value);
+            const ghosts = parseInt(document.getElementById('edit-ghosts').value);
+            const puzzleType = document.getElementById('edit-type').value;
+            const name = document.getElementById('edit-name').value || `关卡 ${Date.now()}`;
+            
+            const config = {
+                id: Date.now().toString(),
+                name: name,
+                r: height,
+                c: width,
+                k: keys,
+                g: ghosts,
+                type: puzzleType,
+                hint: '用分身协作解谜！注意分身的生命周期。'
+            };
+            
+            game.customLevels.push(config);
+            game.stats.created++;
+            saveGameData();
+            checkAchievements();
+            
+            showToast(`💾 关卡 "${name}" 已保存`);
+        }
+        
+        function testLevel() {
+            const width = parseInt(document.getElementById('edit-width').value);
+            const height = parseInt(document.getElementById('edit-height').value);
+            const keys = parseInt(document.getElementById('edit-keys').value);
+            const ghosts = parseInt(document.getElementById('edit-ghosts').value);
+            const puzzleType = document.getElementById('edit-type').value;
+            const name = document.getElementById('edit-name').value || '测试关卡';
+            
+            const config = {
+                id: 'test_' + Date.now(),
+                name: name,
+                r: height,
+                c: width,
+                k: keys,
+                g: ghosts,
+                type: puzzleType,
+                hint: '测试关卡'
+            };
+            
+            game.isCustom = true;
+            game.customId = null;
+            loadLevel(1, config);
+            
+            hideModal('edit-modal');
+            showToast('🎮 开始测试');
+        }
+        
+        // ============================================
+        // 自定义关卡管理
+        // ============================================
+        function renderCustomLevels() {
+            const container = document.getElementById('custom-list');
+            
+            if (game.customLevels.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-dim); text-align: center; padding: 30px;">还没有自定义关卡</p>';
+                return;
+            }
+            
+            container.innerHTML = game.customLevels.map(level => `
+                <div class="list-item">
+                    <div class="list-icon">🎮</div>
+                    <div class="list-info">
+                        <div class="list-title">${level.name}</div>
+                        <div class="list-desc">${level.r}×${level.c} · 钥匙:${level.k} · 分身:${level.g || 3}</div>
+                    </div>
+                    <div class="list-btns">
+                        <button class="list-btn primary" onclick="playCustomLevel('${level.id}')">游玩</button>
+                        <button class="list-btn danger" onclick="deleteCustomLevel('${level.id}')">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function showCustomLevels() {
+            renderCustomLevels();
+            hideModal('edit-modal');
+            showModal('custom-modal');
+        }
+        
+        function playCustomLevel(id) {
+            const level = game.customLevels.find(l => l.id === id);
+            if (!level) return;
+            
+            game.isCustom = true;
+            game.customId = id;
+            loadLevel(1, level);
+            
+            document.querySelectorAll('.level-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.level-btn[data-level="custom"]').classList.add('active');
+            
+            hideModal('custom-modal');
+            showToast(`🎮 开始: ${level.name}`);
+        }
+        
+        function deleteCustomLevel(id) {
+            if (!confirm('确定要删除这个关卡吗？')) return;
+            
+            game.customLevels = game.customLevels.filter(l => l.id !== id);
+            saveGameData();
+            renderCustomLevels();
+            showToast('🗑️ 关卡已删除');
+        }
+        
+        function importLevels() {
+            const input = prompt('请粘贴关卡数据 (JSON):');
+            if (!input) return;
+            
+            try {
+                const data = JSON.parse(input);
+                if (Array.isArray(data)) {
+                    game.customLevels.push(...data);
+                } else {
+                    game.customLevels.push(data);
+                }
+                saveGameData();
+                renderCustomLevels();
+                showToast('📥 导入成功！');
+            } catch (e) {
+                showToast('❌ 导入失败：无效的JSON格式');
+            }
+        }
+        
+        function exportLevels() {
+            if (game.customLevels.length === 0) {
+                showToast('没有可导出的关卡');
+                return;
+            }
+            
+            const data = JSON.stringify(game.customLevels, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'time_ghost_maze_levels.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('📤 关卡已导出！');
+        }
+        
+        // ============================================
+        // 成就系统
+        // ============================================
+        function renderAchievements() {
+            const container = document.getElementById('ach-list');
+            
+            container.innerHTML = ACHIEVEMENTS.map(ach => {
+                const unlocked = game.achievements.includes(ach.id);
+                return `
+                    <div class="list-item" style="border-left: 4px solid ${unlocked ? '#ffd700' : '#2ed573'}">
+                        <div class="list-icon">${ach.icon}</div>
+                        <div class="list-info">
+                            <div class="list-title">${ach.name}</div>
+                            <div class="list-desc">${ach.desc}</div>
+                            <div class="list-prog">进度: ${ach.progress(game.stats)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function checkAchievements() {
+            let newAchievement = false;
+            
+            for (const ach of ACHIEVEMENTS) {
+                if (!game.achievements.includes(ach.id) && ach.check(game.stats)) {
+                    game.achievements.push(ach.id);
+                    newAchievement = true;
+                    showToast(`🏆 成就解锁: ${ach.name}`);
+                    playSound('achievement');
+                }
+            }
+            
+            if (newAchievement) {
+                saveGameData();
+                updateAchievementBadge();
+            }
+        }
+        
+        // ============================================
+        // 辅助函数
+        // ============================================
+        function showModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+        
+        function hideModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 2500);
+        }
+        
+        function playSound(type) {
+            if (!game.soundEnabled) return;
+            
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                const createTone = (frequency, duration, waveType = 'sine', volume = 0.15) => {
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    
+                    oscillator.frequency.value = frequency;
+                    oscillator.type = waveType;
+                    gainNode.gain.value = volume;
+                    
+                    oscillator.start();
+                    oscillator.stop(audioCtx.currentTime + duration);
+                };
+                
+                switch (type) {
+                    case 'move':
+                        createTone(440, 0.08, 'triangle', 0.1);
+                        break;
+                    case 'keyCollect':
+                        createTone(880, 0.12, 'sine', 0.15);
+                        setTimeout(() => createTone(1100, 0.15, 'sine', 0.15), 80);
+                        break;
+                    case 'ghostCreate':
+                        createTone(330, 0.3, 'sine', 0.2);
+                        setTimeout(() => createTone(440, 0.2, 'sine', 0.15), 150);
+                        break;
+                    case 'ghostRefresh':
+                        createTone(400, 0.15, 'sine', 0.15);
+                        break;
+                    case 'ghostDisappear':
+                        createTone(200, 0.3, 'sawtooth', 0.1);
+                        break;
+                    case 'switchOn':
+                        createTone(523, 0.1, 'sine', 0.1);
+                        break;
+                    case 'doorOpen':
+                        [523, 659, 784].forEach((freq, i) => {
+                            setTimeout(() => createTone(freq, 0.15, 'sine', 0.15), i * 100);
+                        });
+                        break;
+                    case 'timeUp':
+                        createTone(150, 0.5, 'sawtooth', 0.2);
+                        break;
+                    case 'levelComplete':
+                        [523, 659, 784, 1047].forEach((freq, i) => {
+                            setTimeout(() => createTone(freq, 0.2, 'sine', 0.2), i * 100);
+                        });
+                        break;
+                    case 'achievement':
+                        [400, 500, 600, 800].forEach((freq, i) => {
+                            setTimeout(() => createTone(freq, 0.15, 'sine', 0.2), i * 80);
+                        });
+                        break;
+                    case 'pause':
+                        createTone(300, 0.2, 'sine', 0.1);
+                        break;
+                    case 'resume':
+                        createTone(500, 0.2, 'sine', 0.1);
+                        break;
+                }
+            } catch (e) {
+                // 音频播放失败，静默处理
+            }
+        }
+        
+        // ============================================
+        // 启动游戏
+        // ============================================
+        window.onload = init;
+    </script>
+</body>
+</html>
